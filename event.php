@@ -34,7 +34,7 @@ $meta = '';
 if ($event !== null) {
     $meta = '<meta name="description" content="' . e($summary) . '">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="HPS Extracurricular Agenda">
+    <meta property="og:site_name" content="What&#39;s Happening??">
     <meta property="og:title" content="' . e($event['title']) . '">
     <meta property="og:description" content="' . e($summary) . '">';
     if ($selfUrl) {

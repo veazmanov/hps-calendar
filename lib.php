@@ -349,7 +349,7 @@ function head_assets(): void
 
 /**
  * Everything up to and including <main>. $title gets the site name appended
- * ("About · HPS Extracurricular Agenda"); '' gives just the site name.
+ * ("About · What's Happening??"); '' gives just the site name.
  * $extraHead is raw HTML for the <head>, e.g. meta tags.
  */
 function page_start(string $title, string $extraHead = ''): void
@@ -359,7 +359,7 @@ function page_start(string $title, string $extraHead = ''): void
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $title !== '' ? e($title) . ' · ' : '' ?>HPS Extracurricular Agenda</title>
+    <title><?= $title !== '' ? e($title) . ' · ' : '' ?>What's Happening??</title>
     <?= $extraHead !== '' ? $extraHead . "\n" : '' ?>
     <?php head_assets(); ?>
 </head>
