@@ -505,7 +505,7 @@ function site_header(array $allTags, ?string $activeTag, array $events, DateTime
     <header>
         <?php mini_cal($events, $today); ?>
         <div class="top-row">
-            <h1>Agenda</h1>
+            <h1>What's Happening??</h1>
             <div class="icon-buttons">
                 <?php // The browser's print dialog, which can also save as PDF ?>
                 <button type="button" class="print" onclick="window.print()" aria-label="Print this page" title="Print this page">
@@ -514,7 +514,7 @@ function site_header(array $allTags, ?string $activeTag, array $events, DateTime
                 <?php theme_toggle(); ?>
             </div>
         </div>
-        <p class="intro">Extracurricular HPS</p>
+        <p class="intro">Extracurricular talks and events which may interest the historians and philosophers of science (mostly at UU)</p>
         <?php if ($date = compiled_date()): ?>
             <p class="compiled">Compiled on <?= e($date) ?></p>
         <?php endif; ?>
