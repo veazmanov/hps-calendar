@@ -18,6 +18,7 @@ page_start('About');
             <a href="correction.php">Submit a correction</a>
         </p>
         <p>Spotted an issue? E-mail <a href="mailto:victor@vjbe.net">victor@vjbe.net</a>.</p>
+        <p>This site was built with Claude Code and Codex 🇺🇸. We’re currently trialling Mistral Small 4 🇪🇺 for calendar updates.</p>
         <p>The source code is <a href="https://github.com/veazmanov/hps-calendar" target="_blank" rel="noopener">on GitHub</a>.</p>
     </div>
 <?php page_end(); ?>
