@@ -2,3 +2,5 @@ site-info.json
 updates
 inbox
 .env
+
+__pycache__/

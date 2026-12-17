@@ -7,7 +7,7 @@ IMAP_FOLDER, IMAP_TIMEOUT) from .env. Standard library only.
 Each mail becomes a folder in inbox/:
     inbox/2026-10-14_1530_sender_subject_uid42/
         message.eml        the raw mail
-        message.txt        headers + plain-text body (what Claude Code should read)
+        message.txt        headers + plain-text body (used by populate.py)
         attachments/       posters, PDFs, ...
 
 The mailbox is opened read-only: nothing is marked as read, moved or deleted.
@@ -42,7 +42,7 @@ def load_env() -> dict:
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip().strip('"').strip("'")
     for k in list(os.environ):
-        if k.startswith("IMAP_"):
+        if k.startswith(("IMAP_", "MISTRAL_")):
             env[k] = os.environ[k]
     return env
 

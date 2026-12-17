@@ -4,7 +4,7 @@
 
 This is the calendar for extracurricular events at HPS: https://hps-calendar.vjbe.net
 
-Every event is its own JSON file in `events/`, added manually (or by Claude Code from
+Every event is its own JSON file in `events/`, added manually (or by Mistral from
 incoming e-mails, see below). The file name, without `.json`, is the event's ID and
 is used in its URL, e.g. `events/2026-10-20-descartes-colloquium.json` is shown at
 `event.php?id=2026-10-20-descartes-colloquium`. A broken file is skipped and listed
@@ -32,9 +32,26 @@ events, `time-start`/`time-end`, `speaker`, `location`, `city` (a badge is shown
 isn't Utrecht), `reading`, `description`, `abstract` and `tags`.
 
 Pages: `index.php` (overview), `event.php` (one event), `calendar.php` (iCalendar feed),
-`subscribe.php` (how to subscribe), shared code in `lib.php`.
+`subscribe.php` (how to subscribe), shared bootstrap in `lib.php`.
+The modules in `lib/` handle event loading, formatting, rendering, page layout
+and iCalendar export. Browser scripts live in `js/`.
 `./dev.sh` runs it locally, `./deploy.sh` uploads it.
 
+
+## Local checks
+
+Use PHP 8+ with mbstring, Python 3.9+. Run commands from the project root.
+
+- `make validate` checks all JSON files with the same parser as the website.
+  It fails on invalid events or an empty calendar. The website still shows
+  valid entries alongside a list of file problems.
+- `make test` runs the PHP regression checks and exercises population and
+  deployment with a temporary inbox and local stand-ins for Mistral and rsync.
+
+Use local Amsterdam times in 24-hour `HH:MM` format. Omit unknown times.
+An end time requires a start time. The last day of a multi-day event is
+inclusive. Calendar apps receive multi-day events as all-day entries and
+timed talks without an end time as 90-minute entries.
 
 ## Sources to check
 
@@ -48,7 +65,7 @@ Besides the e-mails (see below), these pages are always consulted when updating 
 ## Downloading incoming e-mails
 
 Organisers send their announcements to **hps-calendar@vjbe.net** (hosted at Fastmail).
-`fetchmail.py` downloads them into `inbox/`, so Claude Code can read them and
+`fetchmail.py` downloads them into `inbox/`, so `populate.py` can read them and
 update the files in `events/`. It uses only the Python 3 standard library, so there is nothing to install.
 
 ### One-time setup
@@ -81,7 +98,7 @@ Each mail ends up in its own folder:
 ```
 inbox/2026-10-14_1530_sender_subject_uid42/
     message.eml      raw mail
-    message.txt      headers + plain-text body (point Claude Code at this)
+    message.txt      headers + plain-text body (used by populate.py)
     attachments/     posters, PDFs, ...
 ```
 
@@ -90,18 +107,30 @@ inbox/2026-10-14_1530_sender_subject_uid42/
   Delete that file (or use `--all`) to fetch everything again.
 - `deploy.sh` only uploads a fixed list of files, so `.env`, `inbox/` and the script never go to the server.
 
+### Mistral setup
+
+1. Sign in to [Mistral Studio](https://console.mistral.ai/) and use Free mode.
+   Buy prepaid credits under Billing, then enable pay-as-you-go under Subscription.
+   Leave auto-recharge off and set a spending limit. No paid subscription is needed.
+   See [billing and usage](https://docs.mistral.ai/admin/billing-usage).
+2. Create a dedicated API key under API Keys. Add `MISTRAL_API_KEY=...` to your
+   existing local `.env` or export it in your shell. Keep it private.
+3. The default is Mistral Small 4 (`mistral-small-2603`). Override it with `MISTRAL_MODEL` if needed.
+   Each run makes one chat completion, including when there is no new mail.
+   Input and output tokens are printed. A rejected proposal can still cost tokens.
+
 ### Typical workflow
 
-In short: `make fetch`, `make populate`, check with `./dev.sh`, `make deploy`.
-`make populate` runs Claude Code non-interactively with the instructions in `populate.md`
-on the mails it hasn't seen yet (tracked in `inbox/.processed`) and the pages below. It can only edit
-files, check JSON and fetch pages from the domains listed under Sources to check, and it doesn't commit or deploy.
-By hand, the steps are:
+Run `make fetch`, then `make populate`. Review `git diff -- events/` and new files
+in `git status`, check the result with `./dev.sh`, then run `make deploy`.
 
-1. `python3 fetchmail.py`
-2. Ask Claude Code to read the new folders in `inbox/` and add or update the matching files in `events/`.
-   Keep events minimal: date, time, title, speaker, location, tags and at most a short
-   description. **No registration links, buttons or attachments.** The details people need to sign up
-   are in the organisers' own e-mails; the calendar just tells people that a talk exists, and when and where.
-3. Go through the pages under [Sources to check](#sources-to-check) for new or changed events.
-4. Check the result locally (`./dev.sh`), then `./deploy.sh`.
+`populate.py` fetches the sources above and sends their text, upcoming events,
+known tags, and new mail subjects, dates and bodies to Mistral. Bodies may include
+personal information. When a message mentions attachments or programmes, the script
+also sends text from PDF, TXT and ICS attachments. PDF extraction requires
+`pdftotext` (Poppler). Check image-only posters and unsupported formats manually.
+
+Mistral returns JSON proposals using `populate.md`. The script validates staged
+changes before replacing event files and records mail in `inbox/.processed` after
+validation. It never commits or deploys. Both population and deployment read the
+README source list through `scripts/sources.py`.

@@ -53,27 +53,15 @@ page_start($event !== null ? (string) $event['title'] : 'Event not found', $meta
             <p><a href="./">See all talks</a></p>
         </div>
     <?php else: ?>
-        <?php render_event($event, $today, is_past($event, $today)); ?>
+        <?php render_event($event, is_past($event, $today)); ?>
         <p class="share">
             <?php // A file to open, or drag into a calendar app, for just this event ?>
             <a class="button" href="calendar.php/<?= e(rawurlencode($event['_id'])) ?>.ics?id=<?= e(rawurlencode($event['_id'])) ?>" download="<?= e($event['_id']) ?>.ics">Add to calendar (.ics)</a>
-            <button type="button" class="button" id="copy-link" hidden>Copy link</button>
+            <button type="button" class="button" id="copy-link" data-copy="" data-success="Link copied" hidden>Copy link</button>
             <a class="button" href="correction.php">Submit a correction</a>
             <button type="button" class="button" onclick="window.print()">Print this page</button>
         </p>
     <?php endif; ?>
 
-<script>
-(function () {
-    var btn = document.getElementById('copy-link');
-    if (!btn || !navigator.clipboard) return;
-    btn.hidden = false;
-    btn.addEventListener('click', function () {
-        navigator.clipboard.writeText(location.href).then(function () {
-            btn.textContent = 'Link copied';
-            setTimeout(function () { btn.textContent = 'Copy link'; }, 2000);
-        });
-    });
-})();
-</script>
+<script src="js/clipboard.js?v=<?= filemtime(__DIR__ . '/js/clipboard.js') ?>"></script>
 <?php page_end(); ?>
