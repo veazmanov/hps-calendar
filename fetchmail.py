@@ -131,6 +131,12 @@ def save_mail(uid: int, raw: bytes) -> Path:
 
 
 def main() -> int:
+    if sys.argv[1:] not in ([], ["--all"], ["--start-now"]):
+        print("Usage: python3 fetchmail.py [--all | --start-now]", file=sys.stderr)
+        return 2
+    if "--start-now" in sys.argv and OUT.exists() and any(OUT.iterdir()):
+        print("--start-now requires a new or empty inbox directory.", file=sys.stderr)
+        return 1
     env = load_env()
     missing = [k for k in ("IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD") if not env.get(k)]
     if missing:
@@ -169,6 +175,16 @@ def main() -> int:
 
         # UIDs are only meaningful for one UIDVALIDITY; if it changed, start over
         validity = imap.response("UIDVALIDITY")[1][0].decode()
+        if "--start-now" in sys.argv:
+            typ, data = imap.uid("SEARCH", None, "ALL")
+            if typ != "OK":
+                print("Could not read the last mailbox UID.", file=sys.stderr)
+                return 1
+            latest = max(map(int, data[0].split()), default=0)
+            STATE.write_text(json.dumps({"uidvalidity": validity, "last_uid": latest}))
+            (OUT / ".processed").touch()
+            print("Ready for new mail. No existing messages downloaded.")
+            return 0
         last = state.get("last_uid", 0)
         if "--all" in sys.argv or state.get("uidvalidity") != validity:
             last = 0

@@ -1,8 +1,11 @@
-
 # HPS Calendar Utrecht
 
 
 This is the calendar for extracurricular events at HPS: https://hps-calendar.vjbe.net
+
+**Running the updater on a new computer?** Start with [desktop setup](#set-up-the-desktop-updater).
+For a local preview only, install PHP 8+ with mbstring, run `./dev.sh` in the
+checkout and open http://localhost:3003. No credentials are needed for a preview.
 
 Every event is its own JSON file in `events/`, added manually (or by Mistral from
 incoming e-mails, see below). The file name, without `.json`, is the event's ID and
@@ -46,17 +49,24 @@ calls Mistral over HTTPS. It does not need the Mac, Claude Code or a local model
 Install Bash, Git, Make, Python 3.9+ with time zone data, PHP CLI 8+ with
 mbstring, Poppler (`pdftotext`), OpenSSH, rsync and cron. For example, on
 Debian 12 or Ubuntu 24.04 run the following as the desktop user.
+Set up GitHub SSH access first. If you already cloned the repo, skip the clone
+command and use your existing checkout path throughout.
 
 ```sh
-sudo apt install bash git make python3 tzdata ca-certificates php-cli php-mbstring poppler-utils openssh-client rsync cron
+sudo apt install bash git make python3 tzdata ca-certificates php-cli php-mbstring poppler-utils openssh-client rsync cron util-linux
 git clone git@github.com:veazmanov/hps-calendar.git "$HOME/hps-calendar"
 cd "$HOME/hps-calendar"
 make test validate
-cp .env.example .env
+cp -n .env.example .env
 chmod 600 .env
 ```
 
 ### Credentials and access
+
+Edit `.env` in the repository root. Replace the sample login if necessary,
+fill both blank values and uncomment `IMAP_FOLDER` if you use a dedicated
+folder. Keep the actual credentials out of `.env.example`. See the
+[Fastmail](#one-time-setup) and [Mistral](#mistral-setup) instructions below.
 
 | Service | What the desktop needs | Where to configure it |
 | --- | --- | --- |
@@ -66,36 +76,81 @@ chmod 600 .env
 | Hetzner | SSH login with rsync and write access to `/home/elgersmav/html/hps-calendar/` | Define `Host hetzner` in `~/.ssh/config` with the server's `HostName`, `User` and `IdentityFile`. See `deploy.sh`. |
 
 Use the account that will run cron. Keep private keys outside the repository.
-Verify both SSH host fingerprints on first connection. Cron needs authentication
-that works without an interactive prompt or a desktop login session. Test with
-`git push --dry-run origin main` and
-`ssh -o BatchMode=yes hetzner 'command -v rsync && test -w /home/elgersmav/html/hps-calendar/'`.
+For example, add this block to `~/.ssh/config`, replacing the placeholders
+with the hosting account details and the path to your authorized key.
+
+```sshconfig
+Host hetzner
+    HostName <server-hostname>
+    User <ssh-user>
+    IdentityFile ~/.ssh/<deployment-key>
+    IdentitiesOnly yes
+```
+
+Set your commit identity if needed. Replace both example values.
+
+```sh
+git config user.name "Your Name"
+git config user.email "your-address@example.org"
+./update.sh --check
+```
+
+The check is offline. It verifies dependencies, required settings, Git identity,
+upstream and event files without downloading mail or using credits. Verify both
+SSH host fingerprints on first connection. Then check access without pushing or
+deploying. Cron needs authentication that works without a desktop login session.
+
+```sh
+git push --dry-run origin main
+ssh -o BatchMode=yes hetzner 'command -v rsync && test -w /home/elgersmav/html/hps-calendar/'
+```
 
 ### Move the job from an existing machine
 
-1. Stop other scheduled copies. Run `git pull --ff-only` on the desktop before
-   starting the job and after pushing changes from another computer.
-2. **Before the first run**, privately copy these two files from the old checkout
-   to the same paths on the desktop. Use them only for the same mailbox and folder.
+Stop other scheduled copies. **Before the first run**, choose one mailbox setup.
 
-   - `inbox/.state.json` tracks which emails have already been downloaded.
-   - `inbox/.processed` tracks which emails Mistral has already processed.
+- **Continue from the old computer.** Privately copy the entire `inbox/`
+  directory, including hidden files, into the new checkout for the same mailbox
+  and folder. If all mail has been processed, you only need two files.
+  - `inbox/.state.json` tracks which emails have already been downloaded.
+  - `inbox/.processed` tracks which emails Mistral has already processed.
+- **Start with future mail only.** With no previous state and an empty or
+  absent `inbox/`, run `python3 fetchmail.py --start-now`. This reads message
+  identifiers from Fastmail and skips all messages already in the folder.
+  Choose this if you have the credentials but no files from the old computer.
+- **Import the full folder.** Skip initialization only if you intend to
+  download the entire folder and send its contents to Mistral. A large
+  archive may exceed the model's context limit.
 
-   Include any unprocessed mail directories, or transfer the entire `inbox/`
-   including hidden files. Without this state the first run can download the
-   entire folder and send old mail to Mistral again. Never commit these files.
-3. Run `./update.sh` manually once. This is a live run. It fetches mail, spends
-   API credits and, if there are event changes, commits and pushes them and
-   deploys the site. Keep this checkout free of manual event edits. If a push
-   or deployment fails after the commit, resolve the error and retry
-   `git push` and `make deploy` before resuming the schedule.
-4. On Linux, enable cron and use `crontab -e` to schedule a daily run at
-   08:00 desktop time. Adjust the checkout path and PATH if needed.
+### Run and schedule updates
+
+Use a dedicated checkout with no manual event edits. Run these commands
+from the repository root for the first live update.
+
+```sh
+git pull --ff-only
+./update.sh
+```
+
+The job fetches mail and calls Mistral using prepaid credits. With no event
+changes it exits successfully without deploying. Otherwise it commits and
+pushes changes under `events/` and runs `make deploy`. Verify the result on
+[the calendar](https://hps-calendar.vjbe.net/). If a push or deployment fails
+after the commit, resolve the error and retry `git push` and `make deploy`
+before resuming the schedule. Run `git pull --ff-only` on this computer
+after pushing changes from elsewhere.
+
+On Debian or Ubuntu, run `sudo systemctl enable --now cron`, then use
+`crontab -e` as the desktop user. This example runs daily at 08:00 desktop
+time. Adjust the checkout path and PATH if needed.
 
 ```cron
 PATH=/usr/local/bin:/usr/bin:/bin
 0 8 * * * umask 077 && flock -n "$HOME/.hps-calendar.lock" "$HOME/hps-calendar/update.sh" >> "$HOME/hps-calendar.log" 2>&1
 ```
+
+Check the installed schedule with `crontab -l`. After the first scheduled run,
+inspect `tail -n 40 "$HOME/hps-calendar.log"` for the result.
 
 The example uses `flock` from util-linux to avoid overlapping runs. Keep the
 log private and check it for failures. The updater does not install its own

@@ -6,6 +6,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 export GIT_TERMINAL_PROMPT=0
+if [[ $# -gt 1 || ($# -eq 1 && "$1" != --check) ]]; then
+    echo "Usage: ./update.sh [--check]" >&2
+    exit 2
+fi
 
 # Fail before fetching mail or spending credits if cron lacks its configuration.
 for tool in git make python3 php pdftotext ssh rsync; do
@@ -23,7 +27,13 @@ if missing:
 PY
 git var GIT_AUTHOR_IDENT >/dev/null
 git var GIT_COMMITTER_IDENT >/dev/null
+git rev-parse --verify '@{upstream}' >/dev/null
+php -r 'exit(extension_loaded("mbstring") ? 0 : 1);' || { echo "Install PHP mbstring" >&2; exit 1; }
 make validate
+if [[ ${1:-} == --check ]]; then
+    echo "Local checks passed. Credentials and remote access were not tested."
+    exit 0
+fi
 
 echo "==> Fetching mail"
 make fetch

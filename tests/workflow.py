@@ -13,6 +13,28 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import populate
+import fetchmail
+
+
+class FirstRun(unittest.TestCase):
+    def test_start_now(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inbox = Path(tmp) / "inbox"
+            state = inbox / ".state.json"
+            config = dict(IMAP_HOST="example.org", IMAP_USER="test", IMAP_PASSWORD="fake")
+            with patch.multiple(fetchmail, OUT=inbox, STATE=state, load_env=lambda: config), \
+                    patch.object(sys, "argv", ["fetchmail.py", "--start-now"]), \
+                    patch.object(fetchmail.imaplib, "IMAP4_SSL") as connect:
+                mailbox = connect.return_value
+                mailbox.select.return_value = ("OK", [])
+                mailbox.response.return_value = ("UIDVALIDITY", [b"42"])
+                mailbox.uid.return_value = ("OK", [b"1 5 9"])
+                self.assertEqual(fetchmail.main(), 0)
+                mailbox.uid.assert_called_once_with("SEARCH", None, "ALL")
+                self.assertEqual(json.loads(state.read_text()), {"uidvalidity": "42", "last_uid": 9})
+                self.assertEqual((inbox / ".processed").read_text(), "")
+                self.assertEqual(fetchmail.main(), 1)
+                connect.assert_called_once()
 
 
 class Workflow(unittest.TestCase):
