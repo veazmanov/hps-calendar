@@ -75,8 +75,12 @@ that works without an interactive prompt or a desktop login session. Test with
 
 1. Stop other scheduled copies. Run `git pull --ff-only` on the desktop before
    starting the job and after pushing changes from another computer.
-2. Before the first fetch, privately transfer `inbox/.state.json` and
-   `inbox/.processed` from the old checkout for the **same mailbox and folder**.
+2. **Before the first run**, privately copy these two files from the old checkout
+   to the same paths on the desktop. Use them only for the same mailbox and folder.
+
+   - `inbox/.state.json` tracks which emails have already been downloaded.
+   - `inbox/.processed` tracks which emails Mistral has already processed.
+
    Include any unprocessed mail directories, or transfer the entire `inbox/`
    including hidden files. Without this state the first run can download the
    entire folder and send old mail to Mistral again. Never commit these files.
