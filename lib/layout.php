@@ -27,7 +27,7 @@ function page_start(string $title, string $extraHead = ''): void
     <?= $extraHead !== '' ? $extraHead . "\n" : '' ?>
     <?php head_assets(); ?>
 </head>
-<body>
+<body id="top">
 <main>
     <?php
 }
@@ -35,6 +35,21 @@ function page_start(string $title, string $extraHead = ''): void
 function page_end(): void
 { ?>
 </main>
+<footer>
+    <nav aria-label="Footer">
+        <a href="subscribe.php">Subscribe</a>
+        <a href="contributing.php">Submit a talk</a>
+        <a href="correction.php">Suggest a correction</a>
+        <a href="about.php">About</a>
+        <a class="to-top" href="#top">Back to top ↑</a>
+    </nav>
+    <p><em>An unofficial calendar of History and Philosophy of Science events, maintained by Victor Azmanov.</em></p>
+    <p class="credits">
+        <span class="contact"><a href="mailto:victor@vjbe.net">Email</a> ·
+            <a href="https://github.com/veazmanov/hps-calendar">Source code</a></span>
+        <?php if ($date = compiled_date()): ?><span class="updated">Last updated <?= e($date) ?></span><?php endif; ?>
+    </p>
+</footer>
 </body>
 </html>
 <?php
@@ -110,12 +125,11 @@ function compiled_date(): ?string
     return $u ? $u->format('j F Y') : null;
 }
 
-/** About page: "Compiled on 2 November 2026 from 18 e-mails received by Victor Azmanov and by scraping …" */
+/** About page sources from the latest deployment. */
 function compiled_note(): void
 {
     $info = site_info();
     if ($info === null) return;
-    $date = compiled_date();
     $n = (int) ($info['emails'] ?? 0);
     $links = array_map(
         fn($s) => '<a href="' . e($s['url']) . '" target="_blank" rel="noopener">' . e($s['name']) . '</a>',
@@ -124,9 +138,8 @@ function compiled_note(): void
     $last = array_pop($links);
     $sites = $links ? implode(', ', $links) . ' and ' . $last : (string) $last;
     ?>
-    <p>Compiled<?php if ($date): ?> on <?= e($date) ?><?php endif; ?>
-        from <?= $n ?> e-mail<?= $n === 1 ? '' : 's' ?> received by Victor Azmanov<?php if ($sites !== ''): ?>
-        and by scraping <?= $sites ?><?php endif; ?>.</p>
+    <p>The calendar draws on <?= $n ?> email<?= $n === 1 ? '' : 's' ?><?php if ($sites !== ''): ?>
+        and listings from <?= $sites ?><?php endif; ?>.</p>
     <?php
 }
 
@@ -164,8 +177,10 @@ function mini_cal(array $events, DateTimeImmutable $today): void
 }
 
 /** Overview header: title, links, search box and the Filters menu with the topics. */
-function site_header(array $allTags, ?string $activeTag, array $events, DateTimeImmutable $today): void
-{ ?>
+function site_header(array $filters, array $active, array $events, DateTimeImmutable $today): void
+{
+    $count = count(array_filter($active, 'is_string'));
+    ?>
     <header>
         <?php mini_cal($events, $today); ?>
         <div class="top-row">
@@ -178,38 +193,33 @@ function site_header(array $allTags, ?string $activeTag, array $events, DateTime
                 <?php theme_toggle(); ?>
             </div>
         </div>
-        <p class="intro">Extracurricular talks and events which may interest the historians and philosophers of science (mostly at UU)</p>
-        <?php if ($date = compiled_date()): ?>
-            <p class="compiled">Compiled on <?= e($date) ?></p>
-        <?php endif; ?>
-        <p class="nav">
-            <a href="about.php">About</a>
-        </p>
+        <p class="intro">Talks, seminars and workshops for historians and philosophers of science in Utrecht and beyond.</p>
+        <p class="nav"><a href="subscribe.php">Subscribe to the calendar</a> · <a href="contributing.php">Submit a talk</a></p>
         <div class="tools">
-            <input id="q" type="search" aria-label="Search talks" placeholder="Search talks…" autocomplete="off" hidden>
-            <?php if ($allTags): ?>
-                <button type="button" class="filter-toggle" id="filter-toggle" aria-controls="filter-panel"
-                    aria-expanded="<?= $activeTag !== null ? 'true' : 'false' ?>"<?= $activeTag !== null ? ' aria-label="Filters, 1 active"' : '' ?>>
-                    Filters<?php if ($activeTag !== null): ?><span class="filter-badge">1</span><?php endif; ?>
-                </button>
-            <?php endif; ?>
+            <input id="q" type="search" aria-label="Search events" placeholder="Search events…" autocomplete="off" hidden>
+            <button type="button" class="filter-toggle" id="filter-toggle" aria-controls="filter-panel"
+                aria-expanded="<?= $count ? 'true' : 'false' ?>">
+                Filters<?php if ($count): ?><span class="filter-badge"><?= $count ?></span><?php endif; ?>
+            </button>
         </div>
-        <?php if ($activeTag !== null): ?>
-            <p class="active-filter">Showing only <a class="tag" href="<?= e(tag_url($activeTag)) ?>"><?= e($activeTag) ?></a> talks · <a href="<?= e(tag_url(null)) ?>">show all talks ×</a></p>
-        <?php endif; ?>
-        <?php if ($allTags): ?>
-            <?php // Open when a topic is chosen, so a filtered link shows why ?>
-            <nav class="filter-panel" id="filter-panel" aria-label="Filter by topic"<?= $activeTag === null ? ' hidden' : '' ?>>
-                <span class="filter-label">Topic</span>
-                <span class="filter-options">
-                    <a href="<?= e(tag_url(null)) ?>"<?= $activeTag === null ? ' aria-current="page"' : '' ?>>All</a>
-                    <?php foreach ($allTags as $t): ?>
-                        <a href="<?= e(tag_url($t)) ?>"<?= $activeTag === $t ? ' aria-current="page"' : '' ?>><?= e($t) ?></a>
-                    <?php endforeach; ?>
-                </span>
-            </nav>
-            <noscript><style>.filter-panel[hidden] { display: flex !important; } .filter-toggle { display: none; }</style></noscript>
-        <?php endif; ?>
+        <div class="filter-panel" id="filter-panel"<?= $count ? '' : ' hidden' ?>>
+            <?php foreach ($filters as $key => $options):
+                if (!$options) continue;
+                $label = $key === 'tag' ? 'Topic' : 'Location'; ?>
+                <nav aria-label="Filter by <?= strtolower($label) ?>">
+                    <span class="filter-label"><?= $label ?></span>
+                    <span class="filter-options">
+                        <?php foreach (array_merge([null], array_values($options)) as $value):
+                            $query = http_build_query([$key => $value] + $active);
+                            $text = $key === 'city' && $value === 'Utrecht' ? 'Utrecht or unspecified' : $value; ?>
+                            <a href="./<?= $query ? '?' . e($query) : '' ?>"<?= $active[$key] === $value ? ' aria-current="page"' : '' ?>><?= e($text ?? 'All') ?></a>
+                        <?php endforeach; ?>
+                    </span>
+                </nav>
+            <?php endforeach; ?>
+            <?php if ($count): ?><a class="clear" href="./">Clear filters</a><?php endif; ?>
+        </div>
+        <noscript><style>.filter-panel[hidden] { display: block !important; } .filter-toggle { display: none; }</style></noscript>
     </header>
     <?php
 }

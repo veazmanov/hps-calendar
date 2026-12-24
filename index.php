@@ -7,7 +7,17 @@ require __DIR__ . '/lib.php';
 
 $allTags = all_tags($events);
 $activeTag = requested_tag($allTags);
+$cities = [];
+foreach ($events as $event) {
+    $city = city_filter($event);
+    $cities[mb_strtolower($city)] = $city;
+}
+natcasesort($cities);
+$activeCity = $cities[mb_strtolower(query_param('city'))] ?? null;
 $events = filter_by_tag($events, $activeTag);
+if ($activeCity !== null) {
+    $events = array_filter($events, fn($ev) => mb_strtolower(city_filter($ev)) === mb_strtolower($activeCity));
+}
 
 $today = new DateTimeImmutable('today');
 // An event stays "upcoming" until its last day has passed
@@ -16,22 +26,30 @@ $past     = array_reverse(array_values(array_filter($events, fn($ev) => is_past(
 
 page_start('');
 ?>
-    <?php site_header($allTags, $activeTag, $events, $today); ?>
+    <?php site_header(['tag' => $allTags, 'city' => $cities], ['tag' => $activeTag, 'city' => $activeCity], $events, $today); ?>
 
     <p class="empty" id="no-results" hidden>No events match your search.</p>
 
     <?php if ($error): ?>
         <p class="error"><?= e($error) ?></p>
     <?php elseif (!$upcoming): ?>
-        <p class="empty"><?= $activeTag !== null ? 'No upcoming ' . e($activeTag) . ' events at the moment.' : 'No upcoming events at the moment.' ?></p>
+        <p class="empty" id="no-upcoming"><?= $activeCity || $activeTag ? 'No upcoming events match these filters.' : 'No upcoming events at the moment.' ?></p>
     <?php else: ?>
         <div id="upcoming"><?php render_months($upcoming, $today); ?></div>
     <?php endif; ?>
 
     <?php if ($past): ?>
         <details id="past" class="past">
-            <summary>Past events (<?= count($past) ?>)</summary>
-            <?php render_months($past, $today, true); ?>
+            <summary>Past events (<span><?= count($past) ?></span>)</summary>
+            <?php
+            $years = [];
+            foreach ($past as $ev) $years[$ev['_date']->format('Y')][] = $ev;
+            foreach ($years as $year => $entries): ?>
+                <details class="year" id="year-<?= $year ?>">
+                    <summary><?= $year ?> (<span><?= count($entries) ?></span>)</summary>
+                    <?php render_months($entries, $today, true); ?>
+                </details>
+            <?php endforeach; ?>
         </details>
     <?php endif; ?>
 

@@ -41,7 +41,23 @@ body {
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
 }
-main { max-width: 760px; margin: 0 auto; padding: 28px 16px 48px; }
+main, footer { max-width: 760px; margin: 0 auto; padding: 28px 16px 0; }
+footer { padding: 2.5rem 16px 2rem; color: var(--muted); font-size: .86rem; }
+footer nav {
+    display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: var(--ink);
+    border-top: 1px solid var(--rule); padding-top: .8rem;
+}
+footer p { margin: .55rem 0 0; }
+footer .credits { margin-top: .2rem; }
+footer .updated::before { content: "· "; }
+footer a, footer .credits span, .nav a { white-space: nowrap; }
+.to-top { margin-left: auto; }
+.editorial { line-height: 1.55; }
+.editorial h2 { font-size: 1.2rem; font-weight: normal; font-style: italic; margin: 1.2rem 0 .25rem; }
+.when { font-variant: small-caps; letter-spacing: .04em; margin-right: .25em; }
+.year { margin-top: .65rem; }
+.year > summary { cursor: pointer; }
+.year .month h2 { margin-top: .6rem; font-size: 1rem; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { text-decoration-thickness: 2px; }
 [hidden] { display: none !important; }
@@ -50,9 +66,9 @@ a:hover { text-decoration-thickness: 2px; }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 header h1 { margin: 0; font-size: 2rem; font-weight: normal; line-height: 1.1; }
 .icon-buttons { display: flex; align-items: center; gap: 2px; flex: none; }
-.compiled { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+
 .intro { margin: 4px 0 0; font-style: italic; color: var(--muted); }
-.nav { margin: 4px 0 0; font-size: 0.9rem; color: var(--muted); }
+.nav { margin: 10px 0 0; font-size: 0.9rem; color: var(--muted); }
 /* This month, `cal` style, in the page's top-left corner; only where there's room beside the list */
 .mini-cal {
     position: absolute; top: 28px; left: 16px; margin: 0;
@@ -104,12 +120,14 @@ header h1 { margin: 0; font-size: 2rem; font-weight: normal; line-height: 1.1; }
     min-width: 1.3em; padding: 0 0.3em; font-size: 0.75rem; line-height: 1.3em; text-align: center;
     color: var(--page); background: var(--ink); border-radius: 999px;
 }
+.filter-panel nav { display: flex; align-items: baseline; gap: .4rem 1rem; }
+.filter-panel nav + nav { margin-top: .6rem; }
+.filter-panel .clear { display: inline-block; margin-top: .6rem; font-size: .85rem; }
 .filter-panel {
-    display: flex; align-items: baseline; gap: 0.4rem 1rem;
     margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule);
 }
 .filter-label {
-    flex: none; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
+    flex: 0 0 5rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
 }
 .filter-options { display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1; min-width: 0; }
 .filter-options a {
@@ -157,9 +175,6 @@ header h1 { margin: 0; font-size: 2rem; font-weight: normal; line-height: 1.1; }
 .tag::before { content: "#"; margin-right: 0.15em; color: var(--muted); font-variant: normal; }
 .tag:hover { border-style: solid; color: var(--page); background: var(--ink); border-color: var(--ink); }
 .tag:hover::before { color: inherit; }
-.active-filter { margin: 10px 0 0; font-style: italic; color: var(--muted); }
-.active-filter .tag { font-style: normal; color: var(--page); background: var(--ink); border: 1px solid var(--ink); }
-.active-filter .tag::before { color: inherit; }
 .speaker { font-style: italic; }
 .permalink { font-size: 0.85rem; }
 .past .event summary { color: var(--muted); }
@@ -178,7 +193,10 @@ details#past > summary, details.problems > summary { cursor: pointer; color: var
     .row-tags { grid-column: 3; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 2px 0 0; }
     .row-tags:empty { display: none; }
     .event .more { padding-left: 0; }
-    .filter-panel { flex-direction: column; gap: 6px; }
+    .filter-panel nav { flex-direction: column; gap: 6px; }
+    .filter-label { flex: auto; }
+    .to-top { margin-left: 0; }
+    footer nav { column-gap: .85rem; }
 }
 
 /* ---- Event page and the other pages ---- */
@@ -219,9 +237,8 @@ details#past > summary, details.problems > summary { cursor: pointer; color: var
     .event { break-inside: avoid; }
     .event[open] .title { font-weight: normal; }
     a { text-decoration: none; }
-}
-@media print {
-    .active-filter a:last-child { display: none; }
     /* So a printed copy says where to find the live list */
-    .compiled::after { content: " · hps-calendar.vjbe.net"; }
+    footer { padding: 1rem 0; }
+    footer nav, footer p:not(.credits), footer .contact { display: none; }
+    footer .credits::before { content: "hps-calendar.vjbe.net "; }
 }

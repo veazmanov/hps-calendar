@@ -88,8 +88,8 @@ function render_event_row(array $ev, DateTimeImmutable $today, bool $isPast, boo
 {
     $d = $ev['_date'];
     $end = $ev['_end'];
+    $when = $isPast ? null : badge($d, $end, $today);
     $notes = array_filter([
-        $isPast ? null : badge($d, $end, $today),
         $end != $d ? 'until ' . $end->format('D j M') : null,
         away_city($ev),
     ]); ?>
@@ -97,12 +97,12 @@ function render_event_row(array $ev, DateTimeImmutable $today, bool $isPast, boo
         <summary>
             <span class="day<?= $sameDay ? ' same-day' : '' ?>"><?= e($d->format('D j')) ?></span>
             <span class="time"><?= e((string) ($ev['time-start'] ?? '')) ?></span>
-            <span class="title"><?= e($ev['title']) ?><?php foreach ($notes as $n): ?> <span class="note"><?= e($n) ?></span><?php endforeach; ?></span>
+            <span class="title"><?php if ($when): ?><strong class="when"><?= e($when) ?></strong> <?php endif; ?><?= e($ev['title']) ?><?php foreach ($notes as $n): ?> <span class="note"><?= e($n) ?></span><?php endforeach; ?></span>
             <span class="row-tags"><?php foreach (event_tags($ev) as $t): ?><?= tag_link($t) ?><?php endforeach; ?></span>
         </summary>
         <div class="more">
             <?php event_details($ev); ?>
-            <p class="permalink"><a href="<?= e(event_url($ev)) ?>">Event page →</a></p>
+            <p class="permalink"><a href="<?= e(event_url($ev)) ?>">Event page →</a> · <a href="<?= e(correction_url($ev)) ?>">Suggest a correction</a></p>
         </div>
     </details>
     <?php

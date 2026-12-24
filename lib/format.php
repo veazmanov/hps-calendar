@@ -69,7 +69,7 @@ function badge(DateTimeImmutable $date, DateTimeImmutable $end, DateTimeImmutabl
         $days < 0 && $end >= $today => 'Ongoing',
         $days === 0 => 'Today',
         $days === 1 => 'Tomorrow',
-        $days > 1 && $days < 7 => 'This week',
+        $days > 1 && $date->format('o-W') === $today->format('o-W') => 'This week',
         default => null,
     };
 }
@@ -118,4 +118,14 @@ function event_links(array $ev): array
         }
     }
     return $links;
+}
+
+function city_filter(array $event): string
+{
+    return away_city($event) ?? 'Utrecht';
+}
+
+function correction_url(array $event): string
+{
+    return 'correction.php?id=' . rawurlencode($event['_id']);
 }

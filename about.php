@@ -1,24 +1,19 @@
 <?php
 require __DIR__ . '/lib.php';
-
 page_start('About');
 ?>
     <header>
         <?php page_header(); ?>
-        <h1 class="page-title">About</h1>
+        <h1 class="page-title">About the calendar</h1>
     </header>
-
-    <div class="notice">
-        <p>Extracurricular talks related to History and Philosophy of Science in Utrecht.</p>
-        <p>This is an unofficial overview compiled by a student. Always check the details with the organisers.</p>
+    <article class="notice editorial">
+        <p>This student-run calendar lists talks, reading groups and workshops beyond the History and Philosophy of Science curriculum at Utrecht University.</p>
+        <p>Most events take place in Utrecht. I also include events elsewhere and online that might interest historians and philosophers of science.</p>
+        <h2>How events get listed</h2>
         <?php compiled_note(); ?>
-        <p class="nav">
-            <a href="subscribe.php">Subscribe in your calendar</a> ·
-            <a href="contributing.php">Submit your talk</a> ·
-            <a href="correction.php">Submit a correction</a>
-        </p>
-        <p>Spotted an issue? E-mail <a href="mailto:victor@vjbe.net">victor@vjbe.net</a>.</p>
-        <p>This site was built with Claude Code and Codex 🇺🇸. We’re currently trialling Mistral Small 4 🇪🇺 for calendar updates.</p>
-        <p>The source code is <a href="https://github.com/veazmanov/hps-calendar" target="_blank" rel="noopener">on GitHub</a>.</p>
-    </div>
+        <p>Each morning, an automated updater checks for announcements. It uses Mistral to extract dates, venues and other details. It can miss a change or misread a programme, so please check the organiser’s announcement before travelling.</p>
+        <p>If you spot an error, use the correction link on the event. If something is missing, <a href="contributing.php">send me the announcement</a>.</p>
+        <h2>Colophon</h2>
+        <p>Set in ET Book, the typeface of Edward Tufte’s books. Built with help from Claude Code and Codex.</p>
+    </article>
 <?php page_end(); ?>

@@ -58,7 +58,7 @@ page_start($event !== null ? (string) $event['title'] : 'Event not found', $meta
             <?php // A file to open, or drag into a calendar app, for just this event ?>
             <a class="button" href="calendar.php/<?= e(rawurlencode($event['_id'])) ?>.ics?id=<?= e(rawurlencode($event['_id'])) ?>" download="<?= e($event['_id']) ?>.ics">Add to calendar (.ics)</a>
             <button type="button" class="button" id="copy-link" data-copy="" data-success="Link copied" hidden>Copy link</button>
-            <a class="button" href="correction.php">Submit a correction</a>
+            <a class="button" href="<?= e(correction_url($event)) ?>">Suggest a correction</a>
             <button type="button" class="button" onclick="window.print()">Print this page</button>
         </p>
     <?php endif; ?>

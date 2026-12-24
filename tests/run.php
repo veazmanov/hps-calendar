@@ -41,6 +41,18 @@ check(filter_by_tag($events, 'unknown') === [], 'Unknown feed tag');
 check(!is_past($conference, $conference['_end']), 'Inclusive last day');
 check(is_past($conference, $conference['_end']->modify('+1 day')), 'Finished conference');
 
+$thursday = $winter['_date'];
+$sunday = $thursday->modify('+3 days');
+$monday = $thursday->modify('+4 days');
+check(badge($thursday, $thursday, $thursday) === 'Today', 'Today label');
+check(badge($thursday, $sunday, $sunday) === 'Ongoing', 'Last day of an ongoing event');
+check(badge($sunday, $sunday, $thursday) === 'This week', 'Sunday belongs to this week');
+check(badge($monday, $monday, $thursday) === null, 'Monday starts the next week');
+check(badge($monday, $monday, $sunday) === 'Tomorrow', 'Tomorrow across a week boundary');
+check(city_filter($winter) === 'Utrecht', 'Unspecified location grouped with Utrecht');
+check(city_filter(['city' => ' Online ']) === 'Online', 'Online location');
+check(correction_url($winter) === 'correction.php?id=test', 'Correction links identify the event');
+
 $feed = ical_calendar($events, 'https://example.org/', 'example.org', '', false);
 foreach ([
     "DTSTART:20260115T090000Z\r\nDURATION:PT1H30M",

@@ -6,6 +6,8 @@
     var months = Array.prototype.slice.call(document.querySelectorAll('section.month'));
     var past = document.getElementById('past');
     var none = document.getElementById('no-results');
+    var empty = document.getElementById('no-upcoming');
+    var filters = document.querySelectorAll('.filter-options a');
     if (!input || !rows.length) return;
     input.hidden = false;
 
@@ -36,10 +38,26 @@
             });
         });
         if (past) {
-            var pastHits = past.querySelectorAll('details.event:not([hidden])').length;
-            past.hidden = pastHits === 0;
-            if (words.length && pastHits) past.open = true;
+            document.querySelectorAll('#past, #past .year').forEach(function (group) {
+                var hits = group.querySelectorAll('details.event:not([hidden])').length;
+                group.hidden = hits === 0;
+                group.querySelector('summary span').textContent = hits;
+                if (words.length && hits) {
+                    if (!group.open) group.dataset.autoOpened = 'true';
+                    group.open = true;
+                } else if (group.dataset.autoOpened) {
+                    group.open = false;
+                    delete group.dataset.autoOpened;
+                }
+            });
         }
+        if (empty) empty.hidden = words.length > 0;
+        filters.forEach(function (link) {
+            var url = new URL(link.href);
+            if (input.value) url.searchParams.set('q', input.value);
+            else url.searchParams.delete('q');
+            link.href = url.href;
+        });
         none.hidden = !(words.length && shown === 0);
 
         if (input.value) params.set('q', input.value); else params.delete('q');
@@ -71,6 +89,8 @@
         var el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
         if (!el || el.tagName !== 'DETAILS') return;
         el.open = true;
+        var year = el.closest('.year');
+        if (year) year.open = true;
         var past = el.closest('#past');
         if (past) past.open = true;
         el.scrollIntoView({ block: 'center' });
