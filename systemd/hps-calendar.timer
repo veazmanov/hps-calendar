@@ -1,0 +1,11 @@
+# Daily at 08:00. Persistent=true runs a missed update at the next boot
+# if the computer was off at 08:00.
+[Unit]
+Description=Daily HPS calendar update
+
+[Timer]
+OnCalendar=*-*-* 08:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

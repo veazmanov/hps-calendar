@@ -1,0 +1,13 @@
+# Runs ./update.sh once. Started by hps-calendar.timer; see readme.md
+# ("Schedule with systemd"). Assumes the checkout is at ~/hps-calendar.
+[Unit]
+Description=Update the HPS calendar from new mail
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/hps-calendar
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+UMask=0077
+ExecStart=/usr/bin/flock -n %h/.hps-calendar.lock %h/hps-calendar/update.sh

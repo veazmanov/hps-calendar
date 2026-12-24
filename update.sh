@@ -35,6 +35,9 @@ if [[ ${1:-} == --check ]]; then
     exit 0
 fi
 
+echo "==> Pulling changes pushed from elsewhere"
+git pull -q --ff-only
+
 echo "==> Fetching mail"
 make fetch
 

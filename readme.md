@@ -61,6 +61,12 @@ cp -n .env.example .env
 chmod 600 .env
 ```
 
+On Fedora, install the same tools with dnf instead of the `apt` line:
+
+```sh
+sudo dnf install bash git make python3 tzdata ca-certificates php-cli php-mbstring poppler-utils openssh-clients rsync util-linux
+```
+
 ### Credentials and access
 
 Edit `.env` in the repository root. Replace the sample login if necessary,
@@ -137,8 +143,33 @@ changes it exits successfully without deploying. Otherwise it commits and
 pushes changes under `events/` and runs `make deploy`. Verify the result on
 [the calendar](https://hps-calendar.vjbe.net/). If a push or deployment fails
 after the commit, resolve the error and retry `git push` and `make deploy`
-before resuming the schedule. Run `git pull --ff-only` on this computer
-after pushing changes from elsewhere.
+before resuming the schedule. Each run starts with `git pull --ff-only`, so
+changes pushed from another computer are picked up automatically.
+
+#### Schedule with systemd (Fedora and other systemd desktops)
+
+`systemd/` holds a user service and timer that run `update.sh` daily at 08:00.
+Unlike cron, the timer catches up on a missed run at the next boot if the
+computer was off. They assume the checkout is at `~/hps-calendar`; edit
+`WorkingDirectory` and `ExecStart` in the service otherwise.
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp systemd/hps-calendar.service systemd/hps-calendar.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now hps-calendar.timer
+sudo loginctl enable-linger "$USER"   # run even when you are not logged in
+```
+
+Check the schedule with `systemctl --user list-timers hps-calendar.timer`.
+Start a run by hand with `systemctl --user start hps-calendar.service`, and
+read the output with `journalctl --user -u hps-calendar.service -n 50`.
+
+The service runs without your desktop session, so it has no SSH agent: the
+keys for GitHub and `hetzner` must work without a passphrase prompt (for
+example a dedicated key without a passphrase, used only for this job).
+
+#### Schedule with cron
 
 On Debian or Ubuntu, run `sudo systemctl enable --now cron`, then use
 `crontab -e` as the desktop user. This example runs daily at 08:00 desktop
