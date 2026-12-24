@@ -131,6 +131,8 @@ class Workflow(unittest.TestCase):
         args = (self.root / "rsync.args").read_text().splitlines()
         for directory in ("lib", "js", "events"):
             self.assertIn(directory, args)
+        self.assertIn("--chmod=Da+rx,Fa+r", args)
+        self.assertNotIn(".env", args)
         self.assertNotIn("inbox", args)
         sources = json.loads((self.root / "site-info.json").read_text())["sources"]
         self.assertEqual(sources, [{"name": "Talks", "url": "https://example.org/talks"}])

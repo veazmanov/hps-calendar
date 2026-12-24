@@ -47,7 +47,7 @@ Use a dedicated checkout on the always-on desktop. The job runs locally and
 calls Mistral over HTTPS. It does not need the Mac, Claude Code or a local model.
 
 Install Bash, Git, Make, Python 3.9+ with time zone data, PHP CLI 8+ with
-mbstring, Poppler (`pdftotext`), OpenSSH, rsync and cron. For example, on
+mbstring, Poppler (`pdftotext`), OpenSSH, rsync, flock and either systemd or cron. For example, on
 Debian 12 or Ubuntu 24.04 run the following as the desktop user.
 Set up GitHub SSH access first. If you already cloned the repo, skip the clone
 command and use your existing checkout path throughout.
@@ -66,6 +66,8 @@ On Fedora, install the same tools with dnf instead of the `apt` line:
 ```sh
 sudo dnf install bash git make python3 tzdata ca-certificates php-cli php-mbstring poppler-utils openssh-clients rsync util-linux
 ```
+
+For cron on Fedora, also install `cronie` with `sudo dnf install cronie`.
 
 ### Credentials and access
 
@@ -98,8 +100,12 @@ Set your commit identity if needed. Replace both example values.
 ```sh
 git config user.name "Your Name"
 git config user.email "your-address@example.org"
-./update.sh --check
+PATH=/usr/local/bin:/usr/bin:/bin ./update.sh --check
 ```
+
+Use the same PATH as the scheduler. PHP from a shell profile (such as Herd)
+may work interactively but be missing from cron or systemd. Install the system
+PHP CLI and mbstring packages above if necessary.
 
 The check is offline. It verifies dependencies, required settings, Git identity,
 upstream and event files without downloading mail or using credits. Verify both
@@ -107,13 +113,17 @@ SSH host fingerprints on first connection. Then check access without pushing or
 deploying. Cron needs authentication that works without a desktop login session.
 
 ```sh
-git push --dry-run origin main
-ssh -o BatchMode=yes hetzner 'command -v rsync && test -w /home/elgersmav/html/hps-calendar/'
+env -u SSH_AUTH_SOCK GIT_SSH_COMMAND='ssh -o BatchMode=yes' git push --dry-run origin main
+env -u SSH_AUTH_SOCK ssh -o BatchMode=yes hetzner 'command -v rsync && test -w /home/elgersmav/html/hps-calendar/'
 ```
 
 ### Move the job from an existing machine
 
-Stop other scheduled copies. **Before the first run**, choose one mailbox setup.
+On the old machine, remove the updater line with `crontab -e` or run
+`systemctl --user disable --now hps-calendar.timer`. Wait for any running
+update to finish before copying state. The lock only protects one machine.
+
+**Before the first run**, choose one mailbox setup.
 
 - **Continue from the old computer.** Privately copy the entire `inbox/`
   directory, including hidden files, into the new checkout for the same mailbox
@@ -128,6 +138,22 @@ Stop other scheduled copies. **Before the first run**, choose one mailbox setup.
   download the entire folder and send its contents to Mistral. A large
   archive may exceed the model's context limit.
 
+For a migration with all mail processed, run these commands from the **new**
+repository root. Replace the SSH alias and path with the old machine’s details.
+Transfer `.env` separately if needed and keep its permissions at 600.
+
+```sh
+mkdir -p inbox
+chmod 700 inbox
+scp old-host:dev/hps-calendar/inbox/.state.json old-host:dev/hps-calendar/inbox/.processed inbox/
+python3 -m json.tool inbox/.state.json >/dev/null
+wc -l inbox/.processed
+```
+
+Compare the count with the old machine. Empty placeholder files can break
+JSON parsing or cause mail to be processed again. The offline check does
+not verify mailbox state or credentials.
+
 ### Run and schedule updates
 
 Use a dedicated checkout with no manual event edits. Run these commands
@@ -135,7 +161,7 @@ from the repository root for the first live update.
 
 ```sh
 git pull --ff-only
-./update.sh
+(umask 077 && env -u SSH_AUTH_SOCK PATH=/usr/local/bin:/usr/bin:/bin flock -n "$HOME/.hps-calendar.lock" ./update.sh)
 ```
 
 The job fetches mail and calls Mistral using prepaid credits. With no event
@@ -145,6 +171,14 @@ pushes changes under `events/` and runs `make deploy`. Verify the result on
 after the commit, resolve the error and retry `git push` and `make deploy`
 before resuming the schedule. Each run starts with `git pull --ff-only`, so
 changes pushed from another computer are picked up automatically.
+
+Check that the new event actually appears on the public calendar before
+enabling **one** scheduler. With `umask 077`, new JSON files can be mode 600.
+Plain `rsync -a` preserves that mode and can succeed even when the web server
+reports “cannot read file”. Keep the `--chmod` option in `deploy.sh` so only
+the public copies gain read access. To repair an older deployment, run
+`make deploy` from the updated checkout and check the page again. A run
+without event changes skips deployment.
 
 #### Schedule with systemd (Fedora and other systemd desktops)
 
@@ -171,9 +205,11 @@ example a dedicated key without a passphrase, used only for this job).
 
 #### Schedule with cron
 
-On Debian or Ubuntu, run `sudo systemctl enable --now cron`, then use
-`crontab -e` as the desktop user. This example runs daily at 08:00 desktop
-time. Adjust the checkout path and PATH if needed.
+Start the cron service with `sudo systemctl enable --now cron` on Debian or
+Ubuntu, or `sudo systemctl enable --now crond` on Fedora. Run `crontab -e` as
+the user who tested the update. This example runs daily at 08:00 in the
+machine’s local time. If the repository is in `~/dev/hps-calendar`, change
+the script path below to `"$HOME/dev/hps-calendar/update.sh"`.
 
 ```cron
 PATH=/usr/local/bin:/usr/bin:/bin
